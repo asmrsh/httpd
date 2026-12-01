@@ -1,0 +1,5 @@
+.asmr/
+build/
+target/
+*.o
+*.a

@@ -1,0 +1,16 @@
+[package]
+name = "httpd"
+version = "0.1.0"
+kind = "lib"
+entry = "src/httpd.s"
+arch = ["x86_64"]
+os = ["linux"]
+abi = "sysv"
+assembler = "gas"
+symbol_prefix = "httpd_"
+license = "MIT"
+repository = "https://github.com/asmrsh/httpd"
+description = "Pure x86_64 GAS assembly coroutine-powered non-blocking epoll HTTP/1.1 server library (zero libc)"
+
+[dependencies]
+coro = "^0.1"

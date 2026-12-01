@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: asmrsh/setup-asmr@v1
+        with:
+          sync: true
+      - name: Build & Test
+        run: |
+          asmr build
+          bash tests/run_test.sh
+      - name: Safety & Style Check
+        run: |
+          asff check
+          asff format --check
