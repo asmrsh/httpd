@@ -14,3 +14,7 @@ Pure x86_64 Linux GAS assembly **coroutine-powered non-blocking `epoll` HTTP/1.1
 asmr add httpd
 asmr build
 ```
+
+## Documentation
+
+[Project documentation](https://asmrsh.github.io/httpd/) is generated from the package manifest and assembly source. Run `asmr docs` to open the same reference locally.
