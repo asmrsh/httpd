@@ -1,6 +1,6 @@
 [package]
 name = "httpd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "lib"
 entry = "src/httpd.s"
 arch = ["x86_64"]
@@ -14,4 +14,7 @@ description = "Pure x86_64 GAS assembly coroutine-powered non-blocking epoll HTT
 
 [dependencies]
 coro = "^0.1"
-gas-macros = "^0.1.2"
+gas-macros = "^0.1.5"
+
+[reuse]
+split_local_sections = true

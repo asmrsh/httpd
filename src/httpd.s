@@ -3,8 +3,10 @@
 
 .include "coro/coro.inc"
 .include "gas-macros/equ.inc"
+.include "gas-macros/elf.inc"
+.include "gas-macros/mmap.inc"
 
-gas_equ SYS_, "READ, 0", "WRITE, 1", "CLOSE, 3", "MMAP, 9", "MUNMAP, 11", "SOCKET, 41"
+gas_equ SYS_, "READ, 0", "WRITE, 1", "CLOSE, 3", "MUNMAP, 11", "SOCKET, 41"
 gas_equ SYS_, "BIND, 49", "LISTEN, 50", "SETSOCKOPT, 54"
 gas_equ SYS_, "EPOLL_WAIT, 232", "EPOLL_CTL, 233", "ACCEPT4, 288", "EPOLL_CREATE1, 291"
 
@@ -17,8 +19,6 @@ gas_equ EPOLL_CTL_, "ADD, 1", "DEL, 2"
 .equ EAGAIN_NEG,        -11
 .equ EINVAL_NEG,        -22
 
-.equ PROT_RW,           3
-.equ MAP_FLAGS,         0x22
 .equ SRV_PAGE_SIZE,     4096
 
 # HttpdServer offsets:
@@ -54,6 +54,7 @@ hd_def_body:      .ascii "httpd ok\n"
 .section .text
 
 # Internal: httpd_strlen(rdi=str) -> rax=len
+.section .text.httpd_strlen,"ax",@progbits
 httpd_strlen:
     xorq  %rax, %rax
 .Lhsl_loop:
@@ -65,6 +66,7 @@ httpd_strlen:
     ret
 
 # Internal: httpd_write_all(rdi=fd, rsi=buf, rdx=len) -> rax=written or <0
+.section .text.httpd_write_all,"ax",@progbits
 httpd_write_all:
     pushq %r12
     pushq %r13
@@ -101,6 +103,7 @@ httpd_write_all:
     ret
 
 # Internal: httpd_u64_to_dec(rdi=val, rsi=buf) -> rax=len
+.section .text.httpd_u64_to_dec,"ax",@progbits
 httpd_u64_to_dec:
     pushq %rbx
     movq  %rdi, %rax
@@ -140,6 +143,7 @@ httpd_u64_to_dec:
     ret
 
 # httpd_send_response(rdi=fd, rsi=status, rdx=ctype, rcx=body, r8=body_len) -> rax
+.gas_comdat httpd_send_response
 .globl httpd_send_response
 httpd_send_response:
     pushq %rbp
@@ -234,6 +238,7 @@ httpd_send_response:
 
 # Coroutine worker: httpd_conn_worker(rdi=conn_slot)
 # Runs inside its own stackful `coro` stack! Yields on EAGAIN until full HTTP request arrives.
+.section .text.httpd_conn_worker,"ax",@progbits
 httpd_conn_worker:
     pushq %rbp
     movq  %rsp, %rbp
@@ -355,6 +360,7 @@ httpd_conn_worker:
     ret
 
 # Internal: httpd_close_conn(rdi=srv, rsi=slot)
+.section .text.httpd_close_conn,"ax",@progbits
 httpd_close_conn:
     pushq %r12
     pushq %r13
@@ -387,6 +393,7 @@ httpd_close_conn:
     ret
 
 # httpd_create(rdi=port) -> rax = server_ptr (or 0 on failure)
+.gas_comdat httpd_create
 .globl httpd_create
 httpd_create:
     pushq %rbp
@@ -464,14 +471,7 @@ httpd_create:
     js    .Lhc_close_ep
 
     # Allocate 4KB server state via mmap
-    movq  $SYS_MMAP, %rax
-    xorq  %rdi, %rdi
-    movq  $SRV_PAGE_SIZE, %rsi
-    movq  $PROT_RW, %rdx
-    movq  $MAP_FLAGS, %r10
-    movq  $-1, %r8
-    xorq  %r9, %r9
-    syscall
+    gas_mmap_rw $SRV_PAGE_SIZE
     cmpq  $-4095, %rax
     jae   .Lhc_close_ep
 
@@ -499,6 +499,7 @@ httpd_create:
     ret
 
 # httpd_set_handler(rdi=srv, rsi=handler_fn, rdx=ctx) -> rax (0 ok, <0 err)
+.gas_comdat httpd_set_handler
 .globl httpd_set_handler
 httpd_set_handler:
     testq %rdi, %rdi
@@ -512,6 +513,7 @@ httpd_set_handler:
     ret
 
 # httpd_stop(rdi=srv) -> void
+.gas_comdat httpd_stop
 .globl httpd_stop
 httpd_stop:
     testq %rdi, %rdi
@@ -521,6 +523,7 @@ httpd_stop:
     ret
 
 # httpd_step(rdi=srv, rsi=timeout_ms) -> rax = completed connections in this tick (or <0)
+.gas_comdat httpd_step
 .globl httpd_step
 httpd_step:
     pushq %rbp
@@ -691,6 +694,7 @@ httpd_step:
     ret
 
 # httpd_serve(rdi=srv) -> rax (0 ok, <0 err)
+.gas_comdat httpd_serve
 .globl httpd_serve
 httpd_serve:
     pushq %r12
@@ -715,6 +719,7 @@ httpd_serve:
     ret
 
 # httpd_destroy(rdi=srv) -> rax (0 ok, <0 err)
+.gas_comdat httpd_destroy
 .globl httpd_destroy
 httpd_destroy:
     pushq %r12
