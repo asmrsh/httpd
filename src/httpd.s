@@ -2,27 +2,17 @@
 # Powered by `coro` (stackful coroutines) + raw Linux epoll/socket syscalls (zero libc).
 
 .include "coro/coro.inc"
+.include "gas-macros/equ.inc"
 
-.equ SYS_READ,          0
-.equ SYS_WRITE,         1
-.equ SYS_CLOSE,         3
-.equ SYS_MMAP,          9
-.equ SYS_MUNMAP,        11
-.equ SYS_SOCKET,        41
-.equ SYS_BIND,          49
-.equ SYS_LISTEN,        50
-.equ SYS_SETSOCKOPT,    54
-.equ SYS_EPOLL_WAIT,    232
-.equ SYS_EPOLL_CTL,     233
-.equ SYS_ACCEPT4,       288
-.equ SYS_EPOLL_CREATE1, 291
+gas_equ SYS_, "READ, 0", "WRITE, 1", "CLOSE, 3", "MMAP, 9", "MUNMAP, 11", "SOCKET, 41"
+gas_equ SYS_, "BIND, 49", "LISTEN, 50", "SETSOCKOPT, 54"
+gas_equ SYS_, "EPOLL_WAIT, 232", "EPOLL_CTL, 233", "ACCEPT4, 288", "EPOLL_CREATE1, 291"
 
 .equ AF_INET,           2
 .equ SOCK_STREAM_NB,    0x801    # SOCK_STREAM | SOCK_NONBLOCK
 .equ SOL_SOCKET,        1
 .equ SO_REUSEADDR,      2
-.equ EPOLL_CTL_ADD,     1
-.equ EPOLL_CTL_DEL,     2
+gas_equ EPOLL_CTL_, "ADD, 1", "DEL, 2"
 .equ EPOLLIN,           1
 .equ EAGAIN_NEG,        -11
 .equ EINVAL_NEG,        -22
@@ -32,27 +22,16 @@
 .equ SRV_PAGE_SIZE,     4096
 
 # HttpdServer offsets:
-.equ SRV_LISTEN_FD,     0
-.equ SRV_EPOLL_FD,      8
-.equ SRV_HANDLER,       16
-.equ SRV_CTX,           24
-.equ SRV_RUNNING,       32
-.equ SRV_HANDLED,       40
+gas_equ SRV_, "LISTEN_FD, 0", "EPOLL_FD, 8", "HANDLER, 16", "CTX, 24", "RUNNING, 32", "HANDLED, 40"
 .equ SRV_CONNS,         64       # 32 slots * 32 bytes = 1024 bytes
 .equ SRV_EVENTS,        1152     # 32 epoll_event * 12 bytes = 384 bytes
 .equ MAX_CONNS,         32
 
 # ConnSlot offsets (32 bytes):
-.equ CONN_FD,           0
-.equ CONN_CORO,         8
-.equ CONN_SRV,          16
-.equ CONN_ACTIVE,       24
+gas_equ CONN_, "FD, 0", "CORO, 8", "SRV, 16", "ACTIVE, 24"
 
 # HttpdRequest offsets (32 bytes):
-.equ REQ_METHOD,        0
-.equ REQ_PATH,          8
-.equ REQ_RAW,           16
-.equ REQ_RAW_LEN,       24
+gas_equ REQ_, "METHOD, 0", "PATH, 8", "RAW, 16", "RAW_LEN, 24"
 
 .section .rodata
 hd_http_200:      .ascii "HTTP/1.1 200 OK\r\nContent-Type: "
