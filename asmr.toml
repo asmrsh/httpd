@@ -20,6 +20,7 @@ coro = "0.1.5"
 gas-macros = "0.1.9"
 
 [reuse]
+code_fingerprints = true
 split_local_sections = true
 bundle = true
 
