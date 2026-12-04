@@ -129,9 +129,11 @@ httpd_u64_to_dec:
     gas_pop rbx
     ret
 
+.globl httpd_send_response, httpd_create, httpd_set_handler, httpd_stop, httpd_step
+.globl httpd_serve, httpd_destroy
+
 # httpd_send_response(rdi=fd, rsi=status, rdx=ctype, rcx=body, r8=body_len) -> rax
 .gas_comdat httpd_send_response
-.globl httpd_send_response
 httpd_send_response:
     pushq %rbp
     movq  %rsp, %rbp
@@ -371,7 +373,6 @@ httpd_close_conn:
 
 # httpd_create(rdi=port) -> rax = server_ptr (or 0 on failure)
 .gas_comdat httpd_create
-.globl httpd_create
 httpd_create:
     pushq %rbp
     movq  %rsp, %rbp
@@ -474,7 +475,6 @@ httpd_create:
 
 # httpd_set_handler(rdi=srv, rsi=handler_fn, rdx=ctx) -> rax (0 ok, <0 err)
 .gas_comdat httpd_set_handler
-.globl httpd_set_handler
 httpd_set_handler:
     testq %rdi, %rdi
     jz    .Lhsh_err
@@ -488,7 +488,6 @@ httpd_set_handler:
 
 # httpd_stop(rdi=srv) -> void
 .gas_comdat httpd_stop
-.globl httpd_stop
 httpd_stop:
     testq %rdi, %rdi
     jz    .Lhst_ret
@@ -498,7 +497,6 @@ httpd_stop:
 
 # httpd_step(rdi=srv, rsi=timeout_ms) -> rax = completed connections in this tick (or <0)
 .gas_comdat httpd_step
-.globl httpd_step
 httpd_step:
     pushq %rbp
     movq  %rsp, %rbp
@@ -664,7 +662,6 @@ httpd_step:
 
 # httpd_serve(rdi=srv) -> rax (0 ok, <0 err)
 .gas_comdat httpd_serve
-.globl httpd_serve
 httpd_serve:
     pushq %r12
     testq %rdi, %rdi
@@ -689,7 +686,6 @@ httpd_serve:
 
 # httpd_destroy(rdi=srv) -> rax (0 ok, <0 err)
 .gas_comdat httpd_destroy
-.globl httpd_destroy
 httpd_destroy:
     pushq %r12
     pushq %r13
