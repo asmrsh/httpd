@@ -8,6 +8,13 @@
 .include "gas-macros/elf.inc"
 .include "gas-macros/mmap.inc"
 
+# Close an fd with the raw Linux result in %rax.
+.macro close_fd fd
+    movq  $SYS_CLOSE, %rax
+    movq  \fd, %rdi
+    syscall
+.endm
+
 gas_equ SYS_, "READ, 0", "WRITE, 1", "CLOSE, 3", "MUNMAP, 11", "SOCKET, 41"
 gas_equ SYS_, "BIND, 49", "LISTEN, 50", "SETSOCKOPT, 54"
 gas_equ SYS_, "EPOLL_WAIT, 232", "EPOLL_CTL, 233", "ACCEPT4, 288", "EPOLL_CREATE1, 291"
@@ -347,9 +354,7 @@ httpd_close_conn:
     syscall
 
     # Close socket fd
-    movq  $SYS_CLOSE, %rax
-    movq  CONN_FD(%r13), %rdi
-    syscall
+    close_fd CONN_FD(%r13)
 
     # Destroy coroutine
     movq  CONN_CORO(%r13), %rdi
@@ -448,13 +453,9 @@ httpd_create:
     jmp   .Lhc_done
 
 .Lhc_close_ep:
-    movq  $SYS_CLOSE, %rax
-    movq  %r14, %rdi
-    syscall
+    close_fd %r14
 .Lhc_close_lfd:
-    movq  $SYS_CLOSE, %rax
-    movq  %r13, %rdi
-    syscall
+    close_fd %r13
 .Lhc_fail:
     xorq  %rax, %rax
 .Lhc_done:
@@ -550,9 +551,7 @@ httpd_step:
     jmp   .Lhs_find_slot
 
 .Lhs_no_slot:
-    movq  $SYS_CLOSE, %rax
-    movq  %rbx, %rdi
-    syscall
+    close_fd %rbx
     jmp   .Lhs_accept_loop
 
 .Lhs_got_slot:
@@ -607,9 +606,7 @@ httpd_step:
 
 .Lhs_coro_fail:
     movq  $0, CONN_ACTIVE(%rsi)
-    movq  $SYS_CLOSE, %rax
-    movq  %rbx, %rdi
-    syscall
+    close_fd %rbx
     jmp   .Lhs_accept_loop
 
 .Lhs_conn_ev:
@@ -694,13 +691,9 @@ httpd_destroy:
     jmp   .Lhd_cl_loop
 
 .Lhd_close_fds:
-    movq  $SYS_CLOSE, %rax
-    movq  SRV_EPOLL_FD(%r12), %rdi
-    syscall
+    close_fd SRV_EPOLL_FD(%r12)
 
-    movq  $SYS_CLOSE, %rax
-    movq  SRV_LISTEN_FD(%r12), %rdi
-    syscall
+    close_fd SRV_LISTEN_FD(%r12)
 
     movq  $SYS_MUNMAP, %rax
     movq  %r12, %rdi
