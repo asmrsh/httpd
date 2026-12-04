@@ -1,6 +1,7 @@
 # src/httpd.s — Pure x86_64 Linux GAS coroutine + epoll HTTP/1.1 server library
 # Powered by `coro` (stackful coroutines) + raw Linux epoll/socket syscalls (zero libc).
 
+.include "asmr-reuse/gas-macros/gas_pop.inc"
 .include "coro/coro.inc"
 .include "gas-macros/equ.inc"
 .include "gas-macros/elf.inc"
@@ -73,8 +74,8 @@ httpd_write_all:
     movq  %r14, %rdx
     subq  %rcx, %rdx
     syscall
-    popq  %rcx
-    cmpq  $0, %rax
+    gas_pop rcx
+    testq %rax, %rax
     jg    .Lhwa_adv
     cmpq  $EAGAIN_NEG, %rax
     je    .Lhwa_loop
@@ -85,9 +86,7 @@ httpd_write_all:
 .Lhwa_ok:
     movq  %r14, %rax
 .Lhwa_done:
-    popq  %r14
-    popq  %r13
-    popq  %r12
+    gas_pop r14, r13, r12
     ret
 
 # Internal: httpd_u64_to_dec(rdi=val, rsi=buf) -> rax=len
@@ -127,7 +126,7 @@ httpd_u64_to_dec:
     decq  %r9
     jmp   .Lhud_rev
 .Lhud_done:
-    popq  %rbx
+    gas_pop rbx
     ret
 
 # httpd_send_response(rdi=fd, rsi=status, rdx=ctype, rcx=body, r8=body_len) -> rax
@@ -217,11 +216,7 @@ httpd_send_response:
 .Lhsr_ok:
     movq  %r15, %rax
     addq  $48, %rsp
-    popq  %r15
-    popq  %r14
-    popq  %r13
-    popq  %r12
-    popq  %rbp
+    gas_pop r15, r14, r13, r12, rbp
     ret
 
 # Coroutine worker: httpd_conn_worker(rdi=conn_slot)
@@ -250,7 +245,7 @@ httpd_conn_worker:
     movq  %r13, %rdi
     leaq  32(%rsp,%r15,1), %rsi
     syscall
-    cmpq  $0, %rax
+    testq %rax, %rax
     jg    .Lhcw_got
     cmpq  $EAGAIN_NEG, %rax
     jne   .Lhcw_parse           # EOF or error -> finish
@@ -339,12 +334,7 @@ httpd_conn_worker:
 .Lhcw_done:
     xorq  %rax, %rax
     addq  $2104, %rsp
-    popq  %r15
-    popq  %r14
-    popq  %r13
-    popq  %r12
-    popq  %rbx
-    popq  %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 
 # Internal: httpd_close_conn(rdi=srv, rsi=slot)
@@ -376,8 +366,7 @@ httpd_close_conn:
 .Lhcc_clr:
     movq  $0, CONN_CORO(%r13)
     movq  $0, CONN_ACTIVE(%r13)
-    popq  %r13
-    popq  %r12
+    gas_pop r13, r12
     ret
 
 # httpd_create(rdi=port) -> rax = server_ptr (or 0 on failure)
@@ -480,10 +469,7 @@ httpd_create:
     xorq  %rax, %rax
 .Lhc_done:
     addq  $32, %rsp
-    popq  %r14
-    popq  %r13
-    popq  %r12
-    popq  %rbp
+    gas_pop r14, r13, r12, rbp
     ret
 
 # httpd_set_handler(rdi=srv, rsi=handler_fn, rdx=ctx) -> rax (0 ok, <0 err)
@@ -536,7 +522,7 @@ httpd_step:
     leaq  SRV_EVENTS(%r12), %rsi
     movq  $MAX_CONNS, %rdx
     syscall
-    cmpq  $0, %rax
+    testq %rax, %rax
     jle   .Lhs_done
 
     movq  %rax, %r13            # nfds
@@ -598,7 +584,7 @@ httpd_step:
     # rsi already holds conn_slot
     xorq  %rdx, %rdx
     call  coro_create
-    popq  %rsi
+    gas_pop rsi
     testq %rax, %rax
     jz    .Lhs_coro_fail
     movq  %rax, CONN_CORO(%rsi)
@@ -614,19 +600,19 @@ httpd_step:
     movq  CONN_FD(%rcx), %rdx
     leaq  8(%rsp), %r10         # rsp+8 because we pushed rsi
     syscall
-    popq  %rsi
+    gas_pop rsi
 
     # Immediately resume coroutine once (handles fast requests in 1 shot!)
     pushq %rsi
     movq  CONN_CORO(%rsi), %rdi
     xorq  %rsi, %rsi
     call  coro_resume
-    popq  %rsi
+    gas_pop rsi
 
     pushq %rsi
     movq  CONN_CORO(%rsi), %rdi
     call  coro_status
-    popq  %rsi
+    gas_pop rsi
     cmpq  $CORO_DEAD, %rax
     jne   .Lhs_accept_loop
 
@@ -673,12 +659,7 @@ httpd_step:
     movq  $EINVAL_NEG, %rax
 .Lhs_ret:
     addq  $24, %rsp
-    popq  %r15
-    popq  %r14
-    popq  %r13
-    popq  %r12
-    popq  %rbx
-    popq  %rbp
+    gas_pop r15, r14, r13, r12, rbx, rbp
     ret
 
 # httpd_serve(rdi=srv) -> rax (0 ok, <0 err)
@@ -703,7 +684,7 @@ httpd_serve:
 .Lhsv_err:
     movq  $EINVAL_NEG, %rax
 .Lhsv_ret:
-    popq  %r12
+    gas_pop r12
     ret
 
 # httpd_destroy(rdi=srv) -> rax (0 ok, <0 err)
@@ -751,6 +732,5 @@ httpd_destroy:
 .Lhd_err:
     movq  $EINVAL_NEG, %rax
 .Lhd_ret:
-    popq  %r13
-    popq  %r12
+    gas_pop r13, r12
     ret
