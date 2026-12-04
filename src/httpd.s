@@ -53,18 +53,6 @@ hd_def_body:      .ascii "httpd ok\n"
 
 .section .text
 
-# Internal: httpd_strlen(rdi=str) -> rax=len
-.section .text.httpd_strlen,"ax",@progbits
-httpd_strlen:
-    xorq  %rax, %rax
-.Lhsl_loop:
-    cmpb  $0, (%rdi,%rax,1)
-    je    .Lhsl_done
-    incq  %rax
-    jmp   .Lhsl_loop
-.Lhsl_done:
-    ret
-
 # Internal: httpd_write_all(rdi=fd, rsi=buf, rdx=len) -> rax=written or <0
 .section .text.httpd_write_all,"ax",@progbits
 httpd_write_all:
@@ -191,7 +179,7 @@ httpd_send_response:
 
     # Write Content-Type value
     movq  %r13, %rdi
-    call  httpd_strlen
+    call  mem_strlen
     movq  %r12, %rdi
     movq  %r13, %rsi
     movq  %rax, %rdx

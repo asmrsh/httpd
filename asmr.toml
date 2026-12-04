@@ -15,6 +15,7 @@ description = "Pure x86_64 GAS assembly coroutine-powered non-blocking epoll HTT
 [dependencies]
 
 [release.dependencies]
+mem = "0.3.1"
 coro = "0.1.5"
 gas-macros = "0.1.9"
 
