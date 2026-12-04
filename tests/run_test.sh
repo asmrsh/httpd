@@ -3,7 +3,7 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 
 as -I include -I .asmr/include tests/test_httpd.s -o build/test_httpd.o
-ld build/test_httpd.o build/libhttpd.a .asmr/lib/libcoro.a -o build/test_httpd
+ld build/test_httpd.o build/libhttpd.a .asmr/lib/libasmr-reuse.a -o build/test_httpd
 
 ./build/test_httpd &
 SRV_PID=$!

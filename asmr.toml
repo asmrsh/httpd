@@ -13,9 +13,17 @@ repository = "https://github.com/asmrsh/httpd"
 description = "Pure x86_64 GAS assembly coroutine-powered non-blocking epoll HTTP/1.1 server library (zero libc)"
 
 [dependencies]
-coro = "^0.1"
-gas-macros = "^0.1.5"
+
+[release.dependencies]
+coro = "0.1.5"
+gas-macros = "0.1.9"
 
 [reuse]
 split_local_sections = true
 bundle = true
+
+[reuse.includes]
+"coro/coro.inc" = ["CORO_DEAD", "coro_create", "coro_destroy", "coro_resume", "coro_status", "coro_yield"]
+"gas-macros/elf.inc" = [".gas_comdat"]
+"gas-macros/equ.inc" = ["gas_equ"]
+"gas-macros/mmap.inc" = ["gas_mmap_rw"]
