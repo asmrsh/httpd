@@ -1,6 +1,7 @@
 # src/httpd.s — Pure x86_64 Linux GAS coroutine + epoll HTTP/1.1 server library
 # Powered by `coro` (stackful coroutines) + raw Linux epoll/socket syscalls (zero libc).
 
+.include "asmr-reuse/gas-macros/gas_push.inc"
 .include "asmr-reuse/gas-macros/gas_pop.inc"
 .include "coro/coro.inc"
 .include "gas-macros/equ.inc"
@@ -57,9 +58,7 @@ hd_def_body:      .ascii "httpd ok\n"
 # Internal: httpd_write_all(rdi=fd, rsi=buf, rdx=len) -> rax=written or <0
 .section .text.httpd_write_all,"ax",@progbits
 httpd_write_all:
-    pushq %r12
-    pushq %r13
-    pushq %r14
+    gas_push r12, r13, r14
     movq  %rdi, %r12
     movq  %rsi, %r13
     movq  %rdx, %r14
@@ -67,7 +66,7 @@ httpd_write_all:
 .Lhwa_loop:
     cmpq  %r14, %rcx
     jae   .Lhwa_ok
-    pushq %rcx
+    gas_push rcx
     movq  $SYS_WRITE, %rax
     movq  %r12, %rdi
     leaq  (%r13,%rcx,1), %rsi
@@ -92,7 +91,7 @@ httpd_write_all:
 # Internal: httpd_u64_to_dec(rdi=val, rsi=buf) -> rax=len
 .section .text.httpd_u64_to_dec,"ax",@progbits
 httpd_u64_to_dec:
-    pushq %rbx
+    gas_push rbx
     movq  %rdi, %rax
     movq  %rsi, %r8
     testq %rax, %rax
@@ -135,12 +134,9 @@ httpd_u64_to_dec:
 # httpd_send_response(rdi=fd, rsi=status, rdx=ctype, rcx=body, r8=body_len) -> rax
 .gas_comdat httpd_send_response
 httpd_send_response:
-    pushq %rbp
+    gas_push rbp
     movq  %rsp, %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push r12, r13, r14, r15
     subq  $48, %rsp             # [rsp..rsp+31] = dec buf
 
     movq  %rdi, %r12            # fd
@@ -225,13 +221,9 @@ httpd_send_response:
 # Runs inside its own stackful `coro` stack! Yields on EAGAIN until full HTTP request arrives.
 .section .text.httpd_conn_worker,"ax",@progbits
 httpd_conn_worker:
-    pushq %rbp
+    gas_push rbp
     movq  %rsp, %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     subq  $2104, %rsp           # [rsp..rsp+31]=HttpdRequest, [rsp+32..rsp+2079]=2048B read buf
 
     movq  %rdi, %r12            # conn_slot
@@ -342,8 +334,7 @@ httpd_conn_worker:
 # Internal: httpd_close_conn(rdi=srv, rsi=slot)
 .section .text.httpd_close_conn,"ax",@progbits
 httpd_close_conn:
-    pushq %r12
-    pushq %r13
+    gas_push r12, r13
     movq  %rdi, %r12
     movq  %rsi, %r13
 
@@ -374,11 +365,9 @@ httpd_close_conn:
 # httpd_create(rdi=port) -> rax = server_ptr (or 0 on failure)
 .gas_comdat httpd_create
 httpd_create:
-    pushq %rbp
+    gas_push rbp
     movq  %rsp, %rbp
-    pushq %r12
-    pushq %r13
-    pushq %r14
+    gas_push r12, r13, r14
     subq  $32, %rsp             # [rsp..15]=sockaddr_in, [rsp+16..19]=optval
 
     movq  %rdi, %r12            # port
@@ -498,13 +487,9 @@ httpd_stop:
 # httpd_step(rdi=srv, rsi=timeout_ms) -> rax = completed connections in this tick (or <0)
 .gas_comdat httpd_step
 httpd_step:
-    pushq %rbp
+    gas_push rbp
     movq  %rsp, %rbp
-    pushq %rbx
-    pushq %r12
-    pushq %r13
-    pushq %r14
-    pushq %r15
+    gas_push rbx, r12, r13, r14, r15
     subq  $24, %rsp             # [rsp..11]=epoll_event
 
     testq %rdi, %rdi
@@ -575,7 +560,7 @@ httpd_step:
     movq  %rbx, CONN_FD(%rsi)
     movq  %r12, CONN_SRV(%rsi)
     movq  $1, CONN_ACTIVE(%rsi)
-    pushq %rsi
+    gas_push rsi
 
     # Create stackful coroutine for this connection: coro_create(worker, slot, 0)
     leaq  httpd_conn_worker(%rip), %rdi
@@ -590,7 +575,7 @@ httpd_step:
     # Register client_fd in epoll with data.u64 = conn_slot
     movl  $EPOLLIN, 0(%rsp)
     movq  %rsi, 4(%rsp)
-    pushq %rsi
+    gas_push rsi
     movq  $SYS_EPOLL_CTL, %rax
     movq  SRV_EPOLL_FD(%r12), %rdi
     movq  $EPOLL_CTL_ADD, %rsi
@@ -601,13 +586,13 @@ httpd_step:
     gas_pop rsi
 
     # Immediately resume coroutine once (handles fast requests in 1 shot!)
-    pushq %rsi
+    gas_push rsi
     movq  CONN_CORO(%rsi), %rdi
     xorq  %rsi, %rsi
     call  coro_resume
     gas_pop rsi
 
-    pushq %rsi
+    gas_push rsi
     movq  CONN_CORO(%rsi), %rdi
     call  coro_status
     gas_pop rsi
@@ -663,7 +648,7 @@ httpd_step:
 # httpd_serve(rdi=srv) -> rax (0 ok, <0 err)
 .gas_comdat httpd_serve
 httpd_serve:
-    pushq %r12
+    gas_push r12
     testq %rdi, %rdi
     jz    .Lhsv_err
     movq  %rdi, %r12
@@ -687,8 +672,7 @@ httpd_serve:
 # httpd_destroy(rdi=srv) -> rax (0 ok, <0 err)
 .gas_comdat httpd_destroy
 httpd_destroy:
-    pushq %r12
-    pushq %r13
+    gas_push r12, r13
     testq %rdi, %rdi
     jz    .Lhd_err
     movq  %rdi, %r12
