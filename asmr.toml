@@ -21,6 +21,7 @@ gas-macros = "0.1.9"
 
 [reuse]
 code_fingerprints = true
+constant_prefixes = ["HTTPD_"]
 split_local_sections = true
 bundle = true
 

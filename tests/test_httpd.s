@@ -105,7 +105,7 @@ my_handler:
     popq  %r12
     ret
 
-.globl _start
+.globl _start # asff: allow - standalone test executable
 _start:
     # Create server on port 18942
     movq  $18942, %rdi
